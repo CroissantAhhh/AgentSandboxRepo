@@ -10,6 +10,7 @@ const MUTED_KEY = 'agent-game-muted';
 const CLICKS_KEY = 'agent-game-total-clicks';
 const PLAYTIME_KEY = 'agent-game-playtime-seconds';
 const LAST_SAVE_KEY = 'agent-game-last-save-timestamp';
+const ACHIEVEMENTS_UNLOCKED_KEY = 'agent-game-achievements-unlocked';
 
 let score = Number(localStorage.getItem(SAVE_KEY)) || 0;
 let clickPower = Number(localStorage.getItem(POWER_KEY)) || 1;
@@ -44,6 +45,7 @@ const statCpsEl = document.getElementById('stat-cps');
 const offlineBannerEl = document.getElementById('offline-banner');
 const offlineBannerTextEl = document.getElementById('offline-banner-text');
 const offlineBannerCloseEl = document.getElementById('offline-banner-close');
+const toastContainerEl = document.getElementById('toast-container');
 
 let audioCtx = null;
 function playClickSound() {
@@ -65,12 +67,57 @@ function playClickSound() {
 }
 
 const ACHIEVEMENTS = [
-  { id: 'first-click', label: 'First Click', goal: 1 },
-  { id: 'fifty-points', label: 'Earn 50 total points', goal: 50 },
-  { id: 'two-hundred', label: 'Earn 200 total points', goal: 200 },
-  { id: 'one-thousand', label: 'Earn 1,000 total points', goal: 1000 },
-  { id: 'five-thousand', label: 'Earn 5,000 total points', goal: 5000 },
+  { id: 'first-click', label: 'First Click', desc: 'Click the button for the first time.', goal: 1 },
+  { id: 'fifty-points', label: 'Earn 50 total points', desc: 'Reach 50 total points earned.', goal: 50 },
+  { id: 'two-hundred', label: 'Earn 200 total points', desc: 'Reach 200 total points earned.', goal: 200 },
+  { id: 'one-thousand', label: 'Earn 1,000 total points', desc: 'Reach 1,000 total points earned.', goal: 1000 },
+  { id: 'five-thousand', label: 'Earn 5,000 total points', desc: 'Reach 5,000 total points earned.', goal: 5000 },
 ];
+
+// Tracks which achievements have already been unlocked (persisted) so we can
+// detect newly-crossed thresholds and pop a toast for just those, instead of
+// re-notifying for ones unlocked in a previous session.
+let unlockedAchievements;
+const storedUnlockedAchievements = localStorage.getItem(ACHIEVEMENTS_UNLOCKED_KEY);
+if (storedUnlockedAchievements === null) {
+  // First time this feature runs: silently seed with any achievements
+  // already met so existing progress doesn't trigger a flood of toasts.
+  unlockedAchievements = new Set(ACHIEVEMENTS.filter((a) => totalEarned >= a.goal).map((a) => a.id));
+  localStorage.setItem(ACHIEVEMENTS_UNLOCKED_KEY, JSON.stringify([...unlockedAchievements]));
+} else {
+  unlockedAchievements = new Set(JSON.parse(storedUnlockedAchievements));
+}
+
+const TOAST_DURATION_MS = 4000;
+
+function showAchievementToast(achievement) {
+  const toast = document.createElement('div');
+  toast.className = 'achievement-toast';
+  const titleEl = document.createElement('div');
+  titleEl.className = 'toast-title';
+  titleEl.textContent = 'Achievement Unlocked';
+  const nameEl = document.createElement('div');
+  nameEl.className = 'toast-name';
+  nameEl.textContent = achievement.label;
+  const descEl = document.createElement('div');
+  descEl.className = 'toast-desc';
+  descEl.textContent = achievement.desc;
+  toast.append(titleEl, nameEl, descEl);
+  toastContainerEl.appendChild(toast);
+  setTimeout(() => toast.remove(), TOAST_DURATION_MS);
+}
+
+// Checks for achievements newly crossed since the last check, marks them
+// unlocked, and pops a toast for each.
+function checkAchievements() {
+  ACHIEVEMENTS.forEach((a) => {
+    if (totalEarned >= a.goal && !unlockedAchievements.has(a.id)) {
+      unlockedAchievements.add(a.id);
+      localStorage.setItem(ACHIEVEMENTS_UNLOCKED_KEY, JSON.stringify([...unlockedAchievements]));
+      showAchievementToast(a);
+    }
+  });
+}
 
 function renderAchievements() {
   achievementsListEl.innerHTML = '';
@@ -130,6 +177,7 @@ function render() {
   autoBtn.textContent = `Buy Auto Clicker (cost: ${formatNumber(autoCost)})`;
   autoBtn.disabled = score < autoCost;
   muteBtn.textContent = muted ? '🔇 Muted' : '🔊 Sound';
+  checkAchievements();
   renderAchievements();
   renderStats();
 }
