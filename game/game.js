@@ -7,6 +7,8 @@ const TOTAL_KEY = 'agent-game-total-earned';
 const AUTO_COUNT_KEY = 'agent-game-auto-count';
 const AUTO_COST_KEY = 'agent-game-auto-cost';
 const MUTED_KEY = 'agent-game-muted';
+const CLICKS_KEY = 'agent-game-total-clicks';
+const PLAYTIME_KEY = 'agent-game-playtime-seconds';
 
 let score = Number(localStorage.getItem(SAVE_KEY)) || 0;
 let clickPower = Number(localStorage.getItem(POWER_KEY)) || 1;
@@ -15,6 +17,13 @@ let totalEarned = Number(localStorage.getItem(TOTAL_KEY)) || 0;
 let autoCount = Number(localStorage.getItem(AUTO_COUNT_KEY)) || 0;
 let autoCost = Number(localStorage.getItem(AUTO_COST_KEY)) || 25;
 let muted = localStorage.getItem(MUTED_KEY) === 'true';
+let totalClicks = Number(localStorage.getItem(CLICKS_KEY)) || 0;
+let playtimeSeconds = Number(localStorage.getItem(PLAYTIME_KEY)) || 0;
+
+// In-memory only (not persisted): timestamps of recent manual clicks, used
+// to compute a rolling clicks-per-second stat.
+let clickTimestamps = [];
+const CPS_WINDOW_MS = 5000;
 
 const scoreEl = document.getElementById('score');
 const powerEl = document.getElementById('power');
@@ -24,6 +33,9 @@ const upgradeBtn = document.getElementById('upgrade-btn');
 const autoBtn = document.getElementById('auto-btn');
 const muteBtn = document.getElementById('mute-btn');
 const achievementsListEl = document.getElementById('achievements-list');
+const statClicksEl = document.getElementById('stat-clicks');
+const statPlaytimeEl = document.getElementById('stat-playtime');
+const statCpsEl = document.getElementById('stat-cps');
 
 let audioCtx = null;
 function playClickSound() {
@@ -63,6 +75,29 @@ function renderAchievements() {
   });
 }
 
+function formatPlaytime(totalSeconds) {
+  const h = Math.floor(totalSeconds / 3600);
+  const m = Math.floor((totalSeconds % 3600) / 60);
+  const s = Math.floor(totalSeconds % 60);
+  const parts = [];
+  if (h > 0) parts.push(`${h}h`);
+  if (h > 0 || m > 0) parts.push(`${m}m`);
+  parts.push(`${s}s`);
+  return parts.join(' ');
+}
+
+function getCurrentCps() {
+  const now = Date.now();
+  clickTimestamps = clickTimestamps.filter((t) => now - t <= CPS_WINDOW_MS);
+  return clickTimestamps.length / (CPS_WINDOW_MS / 1000);
+}
+
+function renderStats() {
+  statClicksEl.textContent = `Lifetime clicks: ${totalClicks}`;
+  statPlaytimeEl.textContent = `Total playtime: ${formatPlaytime(playtimeSeconds)}`;
+  statCpsEl.textContent = `Clicks/sec: ${getCurrentCps().toFixed(1)}`;
+}
+
 function render() {
   scoreEl.textContent = `Points: ${score}`;
   powerEl.textContent = `Per click: ${clickPower}`;
@@ -73,6 +108,7 @@ function render() {
   autoBtn.disabled = score < autoCost;
   muteBtn.textContent = muted ? '🔇 Muted' : '🔊 Sound';
   renderAchievements();
+  renderStats();
 }
 
 function save() {
@@ -82,6 +118,8 @@ function save() {
   localStorage.setItem(TOTAL_KEY, totalEarned);
   localStorage.setItem(AUTO_COUNT_KEY, autoCount);
   localStorage.setItem(AUTO_COST_KEY, autoCost);
+  localStorage.setItem(CLICKS_KEY, totalClicks);
+  localStorage.setItem(PLAYTIME_KEY, playtimeSeconds);
 }
 
 function spawnFloatingText(amount, isCrit) {
@@ -103,6 +141,8 @@ clickBtn.addEventListener('click', () => {
   const amount = isCrit ? clickPower * CRIT_MULTIPLIER : clickPower;
   score += amount;
   totalEarned += amount;
+  totalClicks += 1;
+  clickTimestamps.push(Date.now());
   spawnFloatingText(amount, isCrit);
   if (isCrit) {
     clickBtn.classList.add('crit-flash');
@@ -138,9 +178,11 @@ autoBtn.addEventListener('click', () => {
 });
 
 setInterval(() => {
-  if (autoCount <= 0) return;
-  score += autoCount;
-  totalEarned += autoCount;
+  playtimeSeconds += 1;
+  if (autoCount > 0) {
+    score += autoCount;
+    totalEarned += autoCount;
+  }
   save();
   render();
 }, 1000);

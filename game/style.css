@@ -155,3 +155,18 @@ body {
   color: #047857;
   font-weight: 600;
 }
+
+#stats {
+  margin-top: 24px;
+}
+
+#stats h2 {
+  font-size: 1.1rem;
+  margin-bottom: 8px;
+}
+
+#stats p {
+  margin: 4px 0;
+  font-size: 0.9rem;
+  color: #555;
+}
