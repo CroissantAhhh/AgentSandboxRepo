@@ -4,16 +4,22 @@ const SAVE_KEY = 'agent-game-score';
 const POWER_KEY = 'agent-game-click-power';
 const COST_KEY = 'agent-game-upgrade-cost';
 const TOTAL_KEY = 'agent-game-total-earned';
+const AUTO_COUNT_KEY = 'agent-game-auto-count';
+const AUTO_COST_KEY = 'agent-game-auto-cost';
 
 let score = Number(localStorage.getItem(SAVE_KEY)) || 0;
 let clickPower = Number(localStorage.getItem(POWER_KEY)) || 1;
 let upgradeCost = Number(localStorage.getItem(COST_KEY)) || 10;
 let totalEarned = Number(localStorage.getItem(TOTAL_KEY)) || 0;
+let autoCount = Number(localStorage.getItem(AUTO_COUNT_KEY)) || 0;
+let autoCost = Number(localStorage.getItem(AUTO_COST_KEY)) || 25;
 
 const scoreEl = document.getElementById('score');
 const powerEl = document.getElementById('power');
+const autoEl = document.getElementById('auto');
 const clickBtn = document.getElementById('click-btn');
 const upgradeBtn = document.getElementById('upgrade-btn');
+const autoBtn = document.getElementById('auto-btn');
 const achievementsListEl = document.getElementById('achievements-list');
 
 const ACHIEVEMENTS = [
@@ -38,8 +44,11 @@ function renderAchievements() {
 function render() {
   scoreEl.textContent = `Points: ${score}`;
   powerEl.textContent = `Per click: ${clickPower}`;
+  autoEl.textContent = `Auto clickers: ${autoCount} (+${autoCount}/sec)`;
   upgradeBtn.textContent = `Upgrade Click Power (cost: ${upgradeCost})`;
   upgradeBtn.disabled = score < upgradeCost;
+  autoBtn.textContent = `Buy Auto Clicker (cost: ${autoCost})`;
+  autoBtn.disabled = score < autoCost;
   renderAchievements();
 }
 
@@ -48,6 +57,8 @@ function save() {
   localStorage.setItem(POWER_KEY, clickPower);
   localStorage.setItem(COST_KEY, upgradeCost);
   localStorage.setItem(TOTAL_KEY, totalEarned);
+  localStorage.setItem(AUTO_COUNT_KEY, autoCount);
+  localStorage.setItem(AUTO_COST_KEY, autoCost);
 }
 
 function spawnFloatingText(amount) {
@@ -77,5 +88,22 @@ upgradeBtn.addEventListener('click', () => {
   save();
   render();
 });
+
+autoBtn.addEventListener('click', () => {
+  if (score < autoCost) return;
+  score -= autoCost;
+  autoCount += 1;
+  autoCost = Math.floor(autoCost * 1.8);
+  save();
+  render();
+});
+
+setInterval(() => {
+  if (autoCount <= 0) return;
+  score += autoCount;
+  totalEarned += autoCount;
+  save();
+  render();
+}, 1000);
 
 render();

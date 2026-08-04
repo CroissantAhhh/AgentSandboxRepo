@@ -42,8 +42,16 @@ body {
   margin-top: -8px;
 }
 
+#auto {
+  font-size: 0.95rem;
+  color: #555;
+  margin-top: 4px;
+  margin-bottom: 12px;
+}
+
 #click-btn,
-#upgrade-btn {
+#upgrade-btn,
+#auto-btn {
   font-size: 1.1rem;
   padding: 12px 24px;
   border: none;
@@ -65,9 +73,22 @@ body {
   background: #047857;
 }
 
-#upgrade-btn:disabled {
+#upgrade-btn:disabled,
+#auto-btn:disabled {
   background: #9ca3af;
   cursor: not-allowed;
+}
+
+#auto-btn {
+  margin-left: 12px;
+  margin-top: 8px;
+  background: #b45309;
+  font-size: 0.95rem;
+  padding: 10px 18px;
+}
+
+#auto-btn:hover {
+  background: #92400e;
 }
 
 #click-btn:hover {
