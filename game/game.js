@@ -50,9 +50,21 @@ function save() {
   localStorage.setItem(TOTAL_KEY, totalEarned);
 }
 
+function spawnFloatingText(amount) {
+  const el = document.createElement('span');
+  el.className = 'float-text';
+  el.textContent = `+${amount}`;
+  const offsetX = (Math.random() - 0.5) * 40;
+  el.style.left = `${clickBtn.offsetLeft + clickBtn.offsetWidth / 2 + offsetX}px`;
+  el.style.top = `${clickBtn.offsetTop}px`;
+  clickBtn.insertAdjacentElement('afterend', el);
+  el.addEventListener('animationend', () => el.remove());
+}
+
 clickBtn.addEventListener('click', () => {
   score += clickPower;
   totalEarned += clickPower;
+  spawnFloatingText(clickPower);
   save();
   render();
 });

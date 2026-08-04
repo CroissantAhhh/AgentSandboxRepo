@@ -7,6 +7,28 @@ body {
 
 #game {
   margin-top: 24px;
+  position: relative;
+}
+
+.float-text {
+  position: absolute;
+  transform: translateX(-50%);
+  font-weight: bold;
+  font-size: 1.1rem;
+  color: #4f46e5;
+  pointer-events: none;
+  animation: float-up 0.8s ease-out forwards;
+}
+
+@keyframes float-up {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -40px);
+  }
 }
 
 #score {
