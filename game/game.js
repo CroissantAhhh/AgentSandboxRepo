@@ -86,6 +86,21 @@ function formatPlaytime(totalSeconds) {
   return parts.join(' ');
 }
 
+// Abbreviates large numbers for display (e.g. 1200 -> "1.2K", 3400000 -> "3.4M").
+// Values below 1000 are shown in full so small numbers stay precise.
+const ABBREVIATION_UNITS = ['K', 'M', 'B', 'T', 'Q'];
+function formatNumber(num) {
+  const sign = num < 0 ? '-' : '';
+  let n = Math.abs(num);
+  if (n < 1000) return `${sign}${Math.floor(n)}`;
+  let unitIndex = -1;
+  while (n >= 1000 && unitIndex < ABBREVIATION_UNITS.length - 1) {
+    n /= 1000;
+    unitIndex++;
+  }
+  return `${sign}${n.toFixed(1)}${ABBREVIATION_UNITS[unitIndex]}`;
+}
+
 function getCurrentCps() {
   const now = Date.now();
   clickTimestamps = clickTimestamps.filter((t) => now - t <= CPS_WINDOW_MS);
@@ -93,18 +108,18 @@ function getCurrentCps() {
 }
 
 function renderStats() {
-  statClicksEl.textContent = `Lifetime clicks: ${totalClicks}`;
+  statClicksEl.textContent = `Lifetime clicks: ${formatNumber(totalClicks)}`;
   statPlaytimeEl.textContent = `Total playtime: ${formatPlaytime(playtimeSeconds)}`;
   statCpsEl.textContent = `Clicks/sec: ${getCurrentCps().toFixed(1)}`;
 }
 
 function render() {
-  scoreEl.textContent = `Points: ${score}`;
-  powerEl.textContent = `Per click: ${clickPower}`;
-  autoEl.textContent = `Auto clickers: ${autoCount} (+${autoCount}/sec)`;
-  upgradeBtn.textContent = `Upgrade Click Power (cost: ${upgradeCost})`;
+  scoreEl.textContent = `Points: ${formatNumber(score)}`;
+  powerEl.textContent = `Per click: ${formatNumber(clickPower)}`;
+  autoEl.textContent = `Auto clickers: ${formatNumber(autoCount)} (+${formatNumber(autoCount)}/sec)`;
+  upgradeBtn.textContent = `Upgrade Click Power (cost: ${formatNumber(upgradeCost)})`;
   upgradeBtn.disabled = score < upgradeCost;
-  autoBtn.textContent = `Buy Auto Clicker (cost: ${autoCost})`;
+  autoBtn.textContent = `Buy Auto Clicker (cost: ${formatNumber(autoCost)})`;
   autoBtn.disabled = score < autoCost;
   muteBtn.textContent = muted ? '🔇 Muted' : '🔊 Sound';
   renderAchievements();
@@ -125,7 +140,7 @@ function save() {
 function spawnFloatingText(amount, isCrit) {
   const el = document.createElement('span');
   el.className = isCrit ? 'float-text crit' : 'float-text';
-  el.textContent = isCrit ? `CRIT! +${amount}` : `+${amount}`;
+  el.textContent = isCrit ? `CRIT! +${formatNumber(amount)}` : `+${formatNumber(amount)}`;
   const offsetX = (Math.random() - 0.5) * 40;
   el.style.left = `${clickBtn.offsetLeft + clickBtn.offsetWidth / 2 + offsetX}px`;
   el.style.top = `${clickBtn.offsetTop}px`;
