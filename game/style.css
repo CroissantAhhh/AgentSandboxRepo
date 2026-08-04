@@ -198,3 +198,66 @@ body {
   font-size: 0.9rem;
   color: #555;
 }
+
+#toast-container {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 1000;
+  pointer-events: none;
+}
+
+.achievement-toast {
+  background: #111827;
+  color: #fff;
+  border-left: 4px solid #f59e0b;
+  border-radius: 8px;
+  padding: 10px 14px;
+  min-width: 220px;
+  max-width: 280px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  animation: toast-in 0.25s ease-out, toast-out 0.4s ease-in 3.6s forwards;
+}
+
+.achievement-toast .toast-title {
+  font-weight: 700;
+  font-size: 0.75rem;
+  color: #f59e0b;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 2px;
+}
+
+.achievement-toast .toast-name {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.achievement-toast .toast-desc {
+  font-size: 0.8rem;
+  color: #d1d5db;
+  margin-top: 2px;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes toast-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
