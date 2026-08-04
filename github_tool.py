@@ -106,8 +106,78 @@ async def create_issue(args: dict) -> dict:
     return {"content": [{"type": "text", "text": f"Created issue #{data['number']}: {data['html_url']}"}]}
 
 
+@tool(
+    "create_pull_request",
+    "Open a pull request from one branch into another (requires GITHUB_TOKEN).",
+    {"owner": str, "repo": str, "title": str, "body": str, "head": str, "base": str},
+)
+async def create_pull_request(args: dict) -> dict:
+    try:
+        data = _request(
+            "POST",
+            f"/repos/{args['owner']}/{args['repo']}/pulls",
+            body={
+                "title": args["title"],
+                "body": args["body"],
+                "head": args["head"],
+                "base": args["base"],
+            },
+        )
+    except urllib.error.HTTPError as e:
+        return _error(e)
+
+    return {
+        "content": [
+            {"type": "text", "text": f"Opened PR #{data['number']}: {data['html_url']}"}
+        ]
+    }
+
+
+@tool(
+    "add_comment",
+    "Add a comment to a GitHub issue or pull request (requires GITHUB_TOKEN).",
+    {"owner": str, "repo": str, "number": int, "body": str},
+)
+async def add_comment(args: dict) -> dict:
+    try:
+        data = _request(
+            "POST",
+            f"/repos/{args['owner']}/{args['repo']}/issues/{args['number']}/comments",
+            body={"body": args["body"]},
+        )
+    except urllib.error.HTTPError as e:
+        return _error(e)
+
+    return {"content": [{"type": "text", "text": f"Commented: {data['html_url']}"}]}
+
+
+@tool(
+    "merge_pull_request",
+    "Merge an open pull request (requires GITHUB_TOKEN with write access).",
+    {"owner": str, "repo": str, "number": int},
+)
+async def merge_pull_request(args: dict) -> dict:
+    try:
+        data = _request(
+            "PUT",
+            f"/repos/{args['owner']}/{args['repo']}/pulls/{args['number']}/merge",
+        )
+    except urllib.error.HTTPError as e:
+        return _error(e)
+
+    return {"content": [{"type": "text", "text": f"Merged: {data.get('sha', 'ok')}"}]}
+
+
 github_server = create_sdk_mcp_server(
     name="github",
     version="1.0.0",
-    tools=[get_repo_info, get_my_profile, list_my_repos, create_issue],
+    tools=[
+        get_repo_info,
+        get_my_profile,
+        list_my_repos,
+        create_issue,
+        create_pull_request,
+        add_comment,
+        merge_pull_request,
+    ],
 )
