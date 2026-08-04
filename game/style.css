@@ -56,3 +56,36 @@ body {
 #upgrade-btn:active {
   transform: scale(0.96);
 }
+
+#achievements {
+  margin-top: 24px;
+}
+
+#achievements h2 {
+  font-size: 1.1rem;
+  margin-bottom: 8px;
+}
+
+#achievements-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#achievements-list li {
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #f3f4f6;
+  color: #9ca3af;
+  font-size: 0.9rem;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+#achievements-list li.unlocked {
+  background: #ecfdf5;
+  color: #047857;
+  font-weight: 600;
+}
