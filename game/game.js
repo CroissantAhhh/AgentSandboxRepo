@@ -84,10 +84,10 @@ function save() {
   localStorage.setItem(AUTO_COST_KEY, autoCost);
 }
 
-function spawnFloatingText(amount) {
+function spawnFloatingText(amount, isCrit) {
   const el = document.createElement('span');
-  el.className = 'float-text';
-  el.textContent = `+${amount}`;
+  el.className = isCrit ? 'float-text crit' : 'float-text';
+  el.textContent = isCrit ? `CRIT! +${amount}` : `+${amount}`;
   const offsetX = (Math.random() - 0.5) * 40;
   el.style.left = `${clickBtn.offsetLeft + clickBtn.offsetWidth / 2 + offsetX}px`;
   el.style.top = `${clickBtn.offsetTop}px`;
@@ -95,10 +95,19 @@ function spawnFloatingText(amount) {
   el.addEventListener('animationend', () => el.remove());
 }
 
+const CRIT_CHANCE = 0.1;
+const CRIT_MULTIPLIER = 5;
+
 clickBtn.addEventListener('click', () => {
-  score += clickPower;
-  totalEarned += clickPower;
-  spawnFloatingText(clickPower);
+  const isCrit = Math.random() < CRIT_CHANCE;
+  const amount = isCrit ? clickPower * CRIT_MULTIPLIER : clickPower;
+  score += amount;
+  totalEarned += amount;
+  spawnFloatingText(amount, isCrit);
+  if (isCrit) {
+    clickBtn.classList.add('crit-flash');
+    setTimeout(() => clickBtn.classList.remove('crit-flash'), 250);
+  }
   playClickSound();
   save();
   render();

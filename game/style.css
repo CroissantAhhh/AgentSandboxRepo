@@ -31,6 +31,17 @@ body {
   }
 }
 
+.float-text.crit {
+  color: #f59e0b;
+  font-size: 1.4rem;
+  text-shadow: 0 0 6px rgba(245, 158, 11, 0.6);
+}
+
+#click-btn.crit-flash {
+  background: #f59e0b;
+  transform: scale(1.08);
+}
+
 #score {
   font-size: 1.5rem;
   font-weight: bold;
