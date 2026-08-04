@@ -9,6 +9,7 @@ const AUTO_COST_KEY = 'agent-game-auto-cost';
 const MUTED_KEY = 'agent-game-muted';
 const CLICKS_KEY = 'agent-game-total-clicks';
 const PLAYTIME_KEY = 'agent-game-playtime-seconds';
+const LAST_SAVE_KEY = 'agent-game-last-save-timestamp';
 
 let score = Number(localStorage.getItem(SAVE_KEY)) || 0;
 let clickPower = Number(localStorage.getItem(POWER_KEY)) || 1;
@@ -19,6 +20,10 @@ let autoCost = Number(localStorage.getItem(AUTO_COST_KEY)) || 25;
 let muted = localStorage.getItem(MUTED_KEY) === 'true';
 let totalClicks = Number(localStorage.getItem(CLICKS_KEY)) || 0;
 let playtimeSeconds = Number(localStorage.getItem(PLAYTIME_KEY)) || 0;
+// Timestamp of the last save from a previous session, read once at startup
+// (before this session's first save overwrites it) so offline earnings can
+// be computed relative to it.
+const lastSaveTimestamp = Number(localStorage.getItem(LAST_SAVE_KEY)) || null;
 
 // In-memory only (not persisted): timestamps of recent manual clicks, used
 // to compute a rolling clicks-per-second stat.
@@ -36,6 +41,9 @@ const achievementsListEl = document.getElementById('achievements-list');
 const statClicksEl = document.getElementById('stat-clicks');
 const statPlaytimeEl = document.getElementById('stat-playtime');
 const statCpsEl = document.getElementById('stat-cps');
+const offlineBannerEl = document.getElementById('offline-banner');
+const offlineBannerTextEl = document.getElementById('offline-banner-text');
+const offlineBannerCloseEl = document.getElementById('offline-banner-close');
 
 let audioCtx = null;
 function playClickSound() {
@@ -135,7 +143,31 @@ function save() {
   localStorage.setItem(AUTO_COST_KEY, autoCost);
   localStorage.setItem(CLICKS_KEY, totalClicks);
   localStorage.setItem(PLAYTIME_KEY, playtimeSeconds);
+  localStorage.setItem(LAST_SAVE_KEY, Date.now());
 }
+
+// Offline earnings: award points for auto-clicker production that happened
+// while the page was closed, based on the elapsed time since the last save.
+const MAX_OFFLINE_SECONDS = 24 * 60 * 60; // cap payout at 24 hours of production
+const MIN_OFFLINE_SECONDS = 10; // skip the banner for brief reloads/tab switches
+
+function applyOfflineEarnings() {
+  if (!lastSaveTimestamp || autoCount <= 0) return;
+  const elapsedSeconds = Math.floor((Date.now() - lastSaveTimestamp) / 1000);
+  if (elapsedSeconds < MIN_OFFLINE_SECONDS) return;
+  const cappedSeconds = Math.min(elapsedSeconds, MAX_OFFLINE_SECONDS);
+  const earned = autoCount * cappedSeconds;
+  if (earned <= 0) return;
+  score += earned;
+  totalEarned += earned;
+  offlineBannerTextEl.textContent = `Welcome back! You earned +${formatNumber(earned)} while away.`;
+  offlineBannerEl.classList.remove('hidden');
+  save();
+}
+
+offlineBannerCloseEl.addEventListener('click', () => {
+  offlineBannerEl.classList.add('hidden');
+});
 
 function spawnFloatingText(amount, isCrit) {
   const el = document.createElement('span');
@@ -202,4 +234,5 @@ setInterval(() => {
   render();
 }, 1000);
 
+applyOfflineEarnings();
 render();
