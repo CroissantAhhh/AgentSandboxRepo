@@ -6,7 +6,14 @@ this script commits whatever changed so the history stays reliable.
 """
 
 import asyncio
+import os
+import stat
 import subprocess
+import tempfile
+
+from dotenv import load_dotenv
+
+load_dotenv()
 
 from claude_agent_sdk import AssistantMessage, query
 
@@ -52,6 +59,24 @@ def ensure_committed(cycle: int) -> None:
         )
 
 
+def push() -> str:
+    token = os.environ.get("GITHUB_TOKEN")
+    if not token:
+        return "skipped (no GITHUB_TOKEN)"
+
+    with tempfile.NamedTemporaryFile("w", suffix=".sh", delete=False) as f:
+        f.write('#!/bin/sh\ncase "$1" in\n  Username*) echo "x-access-token" ;;\n  Password*) echo "$GITHUB_TOKEN" ;;\nesac\n')
+        askpass_path = f.name
+    os.chmod(askpass_path, stat.S_IRWXU)
+
+    try:
+        env = {**os.environ, "GIT_ASKPASS": askpass_path, "GITHUB_TOKEN": token}
+        result = subprocess.run(["git", "push", "origin", "main"], env=env, capture_output=True, text=True)
+        return "pushed" if result.returncode == 0 else f"push failed: {result.stderr.strip()}"
+    finally:
+        os.remove(askpass_path)
+
+
 async def run_cycle(cycle: int) -> None:
     async for message in query(prompt=TASK, options=AGENTS["coder"]):
         if isinstance(message, AssistantMessage):
@@ -63,7 +88,8 @@ async def run_cycle(cycle: int) -> None:
     latest = subprocess.run(
         ["git", "log", "-1", "--oneline", "--", "game/"], capture_output=True, text=True
     ).stdout.strip()
-    print(f"-- cycle {cycle}/{CYCLES} done -> {latest} --\n")
+    push_status = push()
+    print(f"-- cycle {cycle}/{CYCLES} done -> {latest} ({push_status}) --\n")
 
 
 async def main() -> None:
