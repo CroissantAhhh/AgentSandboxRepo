@@ -6,6 +6,7 @@ const COST_KEY = 'agent-game-upgrade-cost';
 const TOTAL_KEY = 'agent-game-total-earned';
 const AUTO_COUNT_KEY = 'agent-game-auto-count';
 const AUTO_COST_KEY = 'agent-game-auto-cost';
+const MUTED_KEY = 'agent-game-muted';
 
 let score = Number(localStorage.getItem(SAVE_KEY)) || 0;
 let clickPower = Number(localStorage.getItem(POWER_KEY)) || 1;
@@ -13,6 +14,7 @@ let upgradeCost = Number(localStorage.getItem(COST_KEY)) || 10;
 let totalEarned = Number(localStorage.getItem(TOTAL_KEY)) || 0;
 let autoCount = Number(localStorage.getItem(AUTO_COUNT_KEY)) || 0;
 let autoCost = Number(localStorage.getItem(AUTO_COST_KEY)) || 25;
+let muted = localStorage.getItem(MUTED_KEY) === 'true';
 
 const scoreEl = document.getElementById('score');
 const powerEl = document.getElementById('power');
@@ -20,7 +22,27 @@ const autoEl = document.getElementById('auto');
 const clickBtn = document.getElementById('click-btn');
 const upgradeBtn = document.getElementById('upgrade-btn');
 const autoBtn = document.getElementById('auto-btn');
+const muteBtn = document.getElementById('mute-btn');
 const achievementsListEl = document.getElementById('achievements-list');
+
+let audioCtx = null;
+function playClickSound() {
+  if (muted) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = 720;
+    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.12);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.12);
+  } catch (e) {
+    // Web Audio unavailable; fail silently.
+  }
+}
 
 const ACHIEVEMENTS = [
   { id: 'first-click', label: 'First Click', goal: 1 },
@@ -49,6 +71,7 @@ function render() {
   upgradeBtn.disabled = score < upgradeCost;
   autoBtn.textContent = `Buy Auto Clicker (cost: ${autoCost})`;
   autoBtn.disabled = score < autoCost;
+  muteBtn.textContent = muted ? '🔇 Muted' : '🔊 Sound';
   renderAchievements();
 }
 
@@ -76,7 +99,14 @@ clickBtn.addEventListener('click', () => {
   score += clickPower;
   totalEarned += clickPower;
   spawnFloatingText(clickPower);
+  playClickSound();
   save();
+  render();
+});
+
+muteBtn.addEventListener('click', () => {
+  muted = !muted;
+  localStorage.setItem(MUTED_KEY, muted);
   render();
 });
 
