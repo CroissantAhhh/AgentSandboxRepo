@@ -248,6 +248,19 @@ clickBtn.addEventListener('click', () => {
   render();
 });
 
+// Let players who prefer not to click with a mouse trigger the main click
+// action with the spacebar. Skip this when focus is on a button/input/link so
+// native space-activates-focused-control behavior (e.g. Mute, Upgrade) still
+// works as expected instead of being hijacked into clicking clickBtn.
+document.addEventListener('keydown', (e) => {
+  if (e.code !== 'Space') return;
+  const active = document.activeElement;
+  const isFormControl = active && ['BUTTON', 'INPUT', 'TEXTAREA', 'A'].includes(active.tagName);
+  if (isFormControl) return;
+  e.preventDefault();
+  clickBtn.click();
+});
+
 muteBtn.addEventListener('click', () => {
   muted = !muted;
   localStorage.setItem(MUTED_KEY, muted);
