@@ -1,0 +1,44 @@
+name: zzz-disc-sim responsive check
+
+on:
+  pull_request:
+    paths:
+      - "zzz-disc-sim/**/*.html"
+      - "zzz-disc-sim/**/*.css"
+
+jobs:
+  responsive-check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: zzz-disc-sim
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install check dependencies
+        run: npm install
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Serve the app
+        run: python3 -m http.server 8590 &
+
+      - name: Wait for server
+        run: npx wait-on http://localhost:8590/index.html
+
+      - name: Run responsive check
+        run: node checks/responsive-check.js
+        env:
+          CHECK_PORT: 8590
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: responsive-check-screenshots
+          path: zzz-disc-sim/checks/screenshots/

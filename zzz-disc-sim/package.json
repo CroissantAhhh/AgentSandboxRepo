@@ -1,0 +1,12 @@
+{
+  "name": "zzz-disc-sim-checks",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Dev-only tooling (Playwright) for the responsive style check. The app itself has no build step or dependencies.",
+  "scripts": {
+    "check:responsive": "node checks/responsive-check.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.48.0"
+  }
+}

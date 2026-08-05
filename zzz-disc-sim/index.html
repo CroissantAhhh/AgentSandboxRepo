@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ZZZ Drive Disc Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<header class="banner">
+  <h1>Drive Disc <span class="accent">Simulator</span></h1>
+</header>
+<p class="disclaimer">
+  Substat values/mechanics are approximated from community wikis, not official data —
+  edit <code>data.js</code> if you find more accurate numbers.
+</p>
+
+<div class="main-layout">
+  <section id="target-builder">
+    <h2>Target</h2>
+    <div class="wheel-row">
+      <div class="wheel-panel">
+        <div class="slot-wheel" id="target-slot-wheel"></div>
+      </div>
+      <select id="slot-select" class="sr-only">
+        <option value="1">1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="5">5</option>
+        <option value="6">6</option>
+      </select>
+    </div>
+    <div class="main-stat-field">
+      <span>Main stat</span>
+      <div class="custom-select" id="main-stat-dropdown">
+        <button type="button" class="custom-select-trigger" id="main-stat-trigger"></button>
+        <ul class="custom-select-list" id="main-stat-list"></ul>
+      </div>
+      <select id="main-stat-select" class="sr-only"></select>
+    </div>
+    <h3>Desired substats</h3>
+    <div id="substat-checklist"></div>
+  </section>
+
+  <div class="tab-area">
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="tab-simulator">Simulator</button>
+      <button class="tab-btn" data-tab="tab-bulk">Bulk Roll</button>
+      <button class="tab-btn" data-tab="tab-stats">Statistics</button>
+    </nav>
+
+    <section id="tab-simulator" class="tab-panel active">
+      <div class="actions">
+        <button id="roll-once">Roll Once</button>
+        <button id="roll-until-match">Roll Until Match</button>
+      </div>
+      <div id="sim-result"></div>
+      <h3>Recent rolls</h3>
+      <div id="sim-history" class="history-grid"></div>
+    </section>
+
+    <section id="tab-bulk" class="tab-panel">
+      <p>Simulates opening a batch of discs like a normal farming run — no searching for a specific target, just what drops. Cards matching your Target above are highlighted.</p>
+      <div class="target-row">
+        <label><input type="radio" name="bulk-slot-mode" value="random" checked /> Random slot (1-6)</label>
+        <label><input type="radio" name="bulk-slot-mode" value="specific" /> Specific slot</label>
+        <label>Count <input type="number" id="bulk-count" value="10" min="1" max="200" /></label>
+      </div>
+      <div class="wheel-row">
+        <div class="wheel-panel" id="bulk-wheel-panel">
+          <div class="slot-wheel" id="bulk-slot-wheel"></div>
+        </div>
+        <select id="bulk-slot-select" class="sr-only">
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+          <option value="5">5</option>
+          <option value="6">6</option>
+        </select>
+      </div>
+      <div class="actions">
+        <button id="bulk-roll">Roll Batch</button>
+      </div>
+      <div id="bulk-summary"></div>
+      <div id="bulk-result" class="history-grid"></div>
+    </section>
+
+    <section id="tab-stats" class="tab-panel">
+      <p>Estimates the odds of your target via 200,000 simulated discs (Monte Carlo).</p>
+      <div class="target-row">
+        <label><input type="radio" name="stats-slot-mode" value="fixed" checked /> You pick the slot (Target's slot)</label>
+        <label><input type="radio" name="stats-slot-mode" value="random" /> Random slot each drop (1-6)</label>
+      </div>
+      <button id="calculate-stats">Calculate</button>
+      <div id="stats-result"></div>
+    </section>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

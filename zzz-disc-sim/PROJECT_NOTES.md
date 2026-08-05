@@ -1,0 +1,139 @@
+# zzz-disc-sim — project notes
+
+A local, plain HTML/CSS/JS web app that simulates Zenless Zone Zero's Drive Disc
+gacha mechanics and calculates rolling statistics, styled to look like the
+game's actual in-game UI (based on real screenshots the user provided, not
+official assets — no ripped fonts/icons/textures).
+
+No build step, no dependencies except one Google Font. Run with
+`python3 -m http.server <port>` from this directory and open in a browser.
+
+This project is standalone — its own `agents.py`/`run.py`/`.venv`, not
+shared with `intro-project` or any other project in this repo. To hand
+work to an agent that already knows this project's conventions:
+`source .venv/bin/activate && python run.py coder "<task>"` (the `coder`
+agent reads this file first).
+
+## Files
+
+- `data.js` — stat tables. `SUBSTATS` (10 substat types: label, type
+  flat/percent, `perRoll` S-rank value). `MAIN_STATS` (labels only — main
+  stat value is fixed by level, doesn't roll). `MAIN_STAT_POOLS` (per slot
+  1-6; slots 1-3 are each a single fixed stat, slots 4-6 have 5-6 options).
+  `INITIAL_FOUR_SUBSTAT_CHANCE = 0.2` and `UPGRADE_MILESTONES = 5` (levels
+  +3/+6/+9/+12/+15) are explicit assumptions, not confirmed game data.
+- `engine.js` — `rollNewDisc(slot)` picks a main stat, applies the
+  "duplicate rule" (a substat can't match the main stat's type), picks 3 or
+  4 initial substats, then fills the 5 upgrade milestones (reveal a new
+  substat if under 4, otherwise enhance a random existing one). `matches()`
+  checks slot/mainStat/substat-min-rolls against a target. `substatValue()`
+  formats a stat's total value.
+- `app.js` — all DOM wiring. Three tabs: **Simulator** (roll once / roll
+  until match, 2,000,000-attempt cap, keeps last 10 in a history grid),
+  **Bulk Roll** (roll a batch, random or specific slot, highlights matches),
+  **Statistics** (200,000-trial Monte Carlo; toggle between "you pick the
+  slot" and "random slot each drop" — the latter multiplies in a 1/6 slot
+  chance). A shared "Target" builder (slot + main stat + desired substats
+  with per-stat min-roll requirements) feeds all three tabs.
+- `index.html` / `style.css` — the actual styling.
+
+## Design language (established through direct user feedback — don't redo this without reason)
+
+- **Not** ZZZ's promotional/angular/halftone style — the actual in-game
+  Tuning screen (which the user screenshotted) is dark **rounded** panels,
+  bold white text, gold (`--zzz-gold: #f5c518`) used sparingly for
+  rarity/selection/match only. No cyan, no clip-path polygons, no skew.
+- Font: **Baloo 2** (Google Fonts, weights 600/700/800) — a bold rounded
+  geometric sans chosen to approximate the game's chunky lettering. Falls
+  back to system bold sans-serif offline.
+- Disc cards: circular slot-number badge, gold "S" rarity badge, small
+  CSS-drawn circular gradient "disc" icon (radial-gradient, approximates
+  the record-shaped item art), substat rows as dark pill shapes
+  (label left, value right, both bold white). Each substat shows a small
+  gold `+N` badge = roll count **beyond** the first appearance (base roll
+  doesn't count; hidden entirely when N=0) — this exact convention came
+  from a real screenshot the user provided.
+- A `.compact` card variant (smaller padding/font, icon hidden) is used in
+  the history/bulk-roll grids, which are `display:grid;
+  grid-template-columns: repeat(auto-fill, minmax(...))` for responsive
+  multi-column packing.
+- Slot picker: a custom hex/flower-shaped cluster of 6 circular buttons
+  around a decorative center hub (`.wheel-panel` / `.slot-wheel` /
+  `.slot-btn` / `.slot-pos-1..6` / `.slot-hub`), built to match a real
+  screenshot of the game's controller-style Tuning UI. Backed by a hidden
+  `<select>` for state — `buildSlotWheel()` in `app.js` syncs clicks to it.
+  Buttons must stay fully inside `.wheel-panel`'s bounds (this broke once
+  from negative-offset positioning; fixed by widening the panel instead).
+- Main stat picker: a **custom-built dropdown** (`.custom-select`,
+  `#main-stat-dropdown`), not a native `<select>` — native `<option>`
+  popups can't be reliably restyled cross-browser (that's why this exists).
+  Backed by the same hidden-`<select>`-as-state-store pattern.
+- Number inputs (`min rolls`, `Count`) have native spinner arrows hidden
+  via `-webkit-appearance`/`-moz-appearance` — they clashed with the pill
+  shape.
+- Layout: `.main-layout` is a flex row — `#target-builder` as a
+  ~340-400px sidebar, `.tab-area` flexing to fill the rest. Root
+  `font-size: 20px` (bumped up from default 16px after user feedback that
+  text was too small on a large monitor) scales all `rem` sizing globally.
+  This desktop layout is untouched by anything below `@media` in
+  `style.css` — nothing outside a media query was changed to add mobile
+  support.
+- **Responsive breakpoints** (`style.css`, bottom of file): `index.html`
+  now has a `<meta name="viewport">` tag (it was missing, which alone
+  made phones render the whole desktop layout zoomed out — likely the
+  main cause of the "everything too large" narrow-screen complaint).
+  `@media (max-width: 860px)` drops `.main-layout` to a single column
+  (sidebar full-width above the tabs) rather than letting flexbox squeeze
+  both columns thin. `@media (max-width: 520px)` shrinks the root
+  font-size to 16px, tightens section/body padding, lets `.tabs`/
+  `.actions` wrap instead of overflowing, and tightens the disc-card grid
+  `minmax()`. The slot wheel (`.wheel-panel`, `.slot-btn`, `.slot-hub`,
+  `.slot-pos-*`) was refactored to size itself off CSS custom properties
+  (`--wheel-size`, `--wheel-btn-size`, `--wheel-hub-size`,
+  `--wheel-hub-inset`, `--wheel-edge-gap`, `--wheel-side-gap`,
+  `--wheel-side-inset`) defined on `.wheel-panel` with the same defaults
+  as before, so the phone breakpoint can just override the variables to
+  shrink the whole wheel (~260px → ~190px) with buttons staying correctly
+  positioned/proportioned and inside the panel bounds — don't reintroduce
+  hardcoded px values on the wheel pieces, or the mobile override breaks.
+
+## CI: responsive check
+
+`.github/workflows/zzz-disc-sim-responsive-check.yml` (repo root, not in
+this directory — GitHub requires workflows there) runs on every PR that
+touches `zzz-disc-sim/**/*.html` or `**/*.css`. It's **not** an LLM
+agent — the user explicitly chose free/programmatic checks over a
+Claude-vision-reviewed version (which would need a paid `ANTHROPIC_API_KEY`
+in CI, since GitHub's runners can't use the local subscription login).
+
+`checks/responsive-check.js` (Playwright, `package.json` in this dir
+declares it as the only dependency) loads the app at 5 representative
+sizes (iPhone SE, iPhone 14 Pro, iPad, a laptop, a desktop), exercises
+Simulator/Bulk Roll/Statistics tabs and the main-stat dropdown, and after
+**each** UI state checks for horizontal overflow (`scrollWidth` and every
+element's right edge vs. viewport width). Screenshots are always saved to
+`checks/screenshots/` (gitignored locally, uploaded as a CI artifact).
+
+Important: inactive tabs are `display:none`, and elements with zero
+rendered size are skipped by the overflow check (to avoid false positives
+on genuinely hidden elements) — so overflow has to be checked while each
+tab is actually the active one, not just once at the end after switching
+away. This is not hypothetical: the first version of this script checked
+only "after all interactions," which silently missed a deliberately
+injected 2000px-wide element because it was on a tab that got hidden by a
+later step. Confirmed by testing.
+
+## Known gaps / open work
+
+- `data.js` values are approximate (community wikis, not verified against
+  official/datamined sources) — flagged to the user already, don't
+  "fix" this without being asked.
+
+## Workflow notes
+
+- The user iterates via screenshots of the running page — screenshot in,
+  specific visual complaint or reference image, targeted CSS/JS fix out.
+  Keep changes scoped to what's asked; don't redesign unrelated parts.
+- After any change, it's good practice to run `node --check app.js` (no
+  test suite exists) and confirm via `curl` that the dev server is serving
+  the updated file.
