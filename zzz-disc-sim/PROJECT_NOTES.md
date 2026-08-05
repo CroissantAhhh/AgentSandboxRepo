@@ -187,6 +187,60 @@ property mechanism the width breakpoint uses. `checks/responsive-check.js`'s
 (`iphone-se-landscape`, `iphone-14-pro-landscape`) specifically so this
 class of bug can't silently regress again.
 
+## CI: full responsive/accessibility rule set
+
+The check was expanded from just overflow+fit to the full rule set in
+`checks/RESPONSIVE_RULES.md` — read that file first, it's the actual
+source of truth (given verbatim by the user) and explains what's
+automated vs. manual-only per section. Summary: `DEVICES` in
+`responsive-check.js` now matches the requested 320/390/412/768/1024
+(portrait + landscape) plus laptop/desktop kept from before (10 total).
+New automated checks: touch-target size (44x44px min), element overlap,
+minimum font-size (12px), form label association, WCAG-ish color
+contrast (4.5:1 normal / 3:1 large text), and focus-visible-on-keyboard-
+focus. The "Visual Review" section of the rules is NOT automated (can't
+be, by the rules' own definition, and by the earlier explicit
+free-CI-only decision) — do it manually via `checks/screenshots/*.png`
+when you want it covered.
+
+**Two real bugs the first pass of this expanded check surfaced, both
+worth knowing about before touching related code:**
+
+1. `#substat-checklist { display: grid }` was an **ID selector** setting
+   `display` on a direct child of `<details>`. A non-important author
+   rule on a `<details>` child overrides the browser's native "hide
+   contents while closed" behavior, regardless of specificity — this is
+   a genuine, confirmed (tested in isolation) CSS gotcha, not
+   Chromium-specific. The checklist was silently rendering at full
+   height (~517px) even while visually collapsed, which is what made
+   most of the overlap/overflow noise in the first check run — none of
+   it was really about landscape phones, it was this. Fixed by making
+   `display: none` explicit and only setting `display: grid` under
+   `.substat-disclosure[open] #substat-checklist`. **If you ever add
+   another `<details>` disclosure, scope any `display` override to
+   `[open]` the same way, or it'll silently misbehave the same way.**
+2. The stacking media query's `min-height: 600px` misclassified 320x568
+   (iPhone SE1-class, genuinely portrait) as "too short to stack,"
+   forcing row layout onto a 320px-wide viewport. Changed to 500px — it
+   sits in the real gap between the shortest tested landscape height
+   (430px) and shortest tested portrait height (568px). If you add a
+   device with a height between those, re-verify this threshold still
+   separates them correctly.
+
+**Touch-target compliance (44x44px) directly fights the "no scroll on
+load" rule at the smallest sizes** — there's very little slack left.
+Getting `mobile-320` and `mobile-320-landscape` to both pass required:
+hiding the disclaimer at `max-width: 520px` too (previously only hidden
+at `max-height: 500px`), recalculating the wheel's geometry around a
+44px floor (not just bumping the button-size variable — the panel size
+and position offsets are hand-tuned against a specific button size, see
+the comments on `.wheel-panel` in both breakpoints), and adding an `h1`
+shrink to the height-based breakpoint (previously only the width-based
+one shrunk it — a landscape phone can be wide enough to dodge that
+entirely while still being short). **If either constraint (44px touch
+targets, zero-scroll skeleton) needs more room in the future, something
+else has to give — there is no more free space at 320x568 or 568x320.**
+
 ## Known gaps / open work
 
 - `data.js` values are approximate (community wikis, not verified against

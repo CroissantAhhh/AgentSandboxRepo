@@ -171,6 +171,11 @@ input:focus {
   margin: 4px 0 16px;
 }
 
+.main-stat-label {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 /* --- Custom dropdown (replaces native <select> so we can style the list) --- */
 
 .custom-select {
@@ -189,6 +194,7 @@ input:focus {
   cursor: pointer;
   position: relative;
   min-width: 140px;
+  min-height: 44px;
   text-align: left;
 }
 
@@ -387,10 +393,21 @@ input:focus {
 }
 
 #substat-checklist {
-  display: grid;
+  /* display:none by default, NOT relying on <details>'s native closed-
+     state hiding — a non-important author rule targeting a child of a
+     closed <details> overrides that native hiding regardless of
+     specificity (confirmed empirically: an id-selector display:grid here
+     made the checklist render at full height even while collapsed,
+     silently breaking the no-scroll-on-load rule and causing it to
+     overlap/collide with the tabs at narrow widths). */
+  display: none;
   grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
   gap: 8px 18px;
   margin-top: 10px;
+}
+
+.substat-disclosure[open] #substat-checklist {
+  display: grid;
 }
 
 .substat-row {
@@ -429,6 +446,7 @@ input:focus {
   font-family: inherit;
   font-weight: 700;
   font-size: 1rem;
+  min-height: 44px;
 }
 
 .tab-btn:hover {
@@ -467,6 +485,12 @@ button {
   background: var(--zzz-pill);
   color: var(--zzz-text);
   cursor: pointer;
+  /* No blanket min-height here on purpose — .slot-btn's width/height are
+     driven by --wheel-btn-size, and its position offsets in .slot-pos-*
+     are hand-calculated against that exact size. A floor here would
+     silently resize it without updating the geometry, reintroducing the
+     "buttons overlap / poke outside the panel" bug fixed earlier. Fixed
+     per-component instead — see .tab-btn and the max-height:500 block. */
 }
 
 button:hover {
@@ -662,14 +686,21 @@ button:hover {
    properties (see .wheel-panel), and lets the tab/action button rows
    wrap instead of overflowing.
 
-   The stacking query requires min-height: 600px too — on purpose. A
+   The stacking query requires min-height: 500px too — on purpose. A
    landscape phone (e.g. 852x393) is narrow enough to match max-width but
    nowhere near tall enough to stack Target above the tabs without
    scrolling, since stacking SUMS both sections' heights. Row layout only
    needs the TALLER of the two, which fits far more short-viewport cases.
-   Don't drop the height condition — it's what makes landscape phones fit. */
+   Don't drop the height condition — it's what makes landscape phones fit.
+   500px specifically (not something rounder like 600): the smallest
+   tested landscape height is 430px and the smallest tested PORTRAIT
+   height is 568px (320x568, iPhone SE1-class) — 500 sits in the gap
+   between them without misclassifying either. A 600px threshold
+   incorrectly caught 320x568 as "too short to stack," forcing row
+   layout onto a 320px-wide viewport that has no business being that
+   narrow per column. */
 
-@media (max-width: 860px) and (min-height: 600px) {
+@media (max-width: 860px) and (min-height: 500px) {
   .main-layout {
     flex-direction: column;
   }
@@ -694,29 +725,37 @@ button:hover {
   }
 
   .banner {
-    padding: 8px 0 2px;
+    padding: 4px 0 2px;
   }
 
   .disclaimer {
-    margin-bottom: 4px;
+    /* Non-essential helper text — same call already made for short
+       viewports in the max-height:500 block. 320px-wide viewports need
+       the same budget relief; there's no slack left once buttons/wheel
+       are held to the 44px touch-target floor. */
+    display: none;
   }
 
   .main-layout {
-    gap: 8px;
+    gap: 4px;
   }
 
   section {
-    margin: 6px 0;
-    padding: 10px 14px;
+    margin: 4px 0;
+    padding: 8px 12px;
   }
 
   h2,
   h3 {
-    margin-bottom: 6px;
+    margin-bottom: 4px;
   }
 
   .actions {
-    margin-bottom: 6px;
+    margin-bottom: 4px;
+  }
+
+  .main-stat-field {
+    margin: 2px 0 8px;
   }
 
   h1 {
@@ -724,17 +763,20 @@ button:hover {
   }
 
   .wheel-row {
+    margin-bottom: 6px;
     justify-content: center;
     gap: 16px;
   }
 
   .wheel-panel {
-    --wheel-size: 190px;
-    --wheel-btn-size: 54px;
-    --wheel-hub-size: 70px;
-    --wheel-hub-inset: 16px;
-    --wheel-edge-gap: 6px;
-    --wheel-side-gap: 22px;
+    /* --wheel-btn-size stays >=44px (the touch-target floor) — 46px
+       here, not shrunk further than that. */
+    --wheel-size: 160px;
+    --wheel-btn-size: 46px;
+    --wheel-hub-size: 56px;
+    --wheel-hub-inset: 12px;
+    --wheel-edge-gap: 5px;
+    --wheel-side-gap: 18px;
     --wheel-side-inset: 2px;
   }
 
@@ -772,7 +814,14 @@ button:hover {
   }
 
   .banner {
-    padding: 4px 0 2px;
+    padding: 2px 0 0;
+  }
+
+  h1 {
+    /* Only the width-based breakpoint shrinks h1 by default — a
+       landscape phone can be wide enough (e.g. 568px) to miss that
+       breakpoint entirely while still being this short. */
+    font-size: 1.3rem;
   }
 
   .disclaimer {
@@ -780,13 +829,13 @@ button:hover {
   }
 
   section {
-    margin: 4px 0;
-    padding: 8px 12px;
+    margin: 3px 0;
+    padding: 6px 12px;
   }
 
   h2,
   h3 {
-    margin-bottom: 4px;
+    margin-bottom: 2px;
   }
 
   .actions {
@@ -794,29 +843,40 @@ button:hover {
   }
 
   .wheel-row {
-    margin-bottom: 6px;
+    margin-bottom: 2px;
   }
 
   .wheel-panel {
-    --wheel-size: 140px;
-    --wheel-btn-size: 40px;
-    --wheel-hub-size: 50px;
+    /* --wheel-btn-size is 44px, not smaller — that's the touch-target
+       floor, not a stylistic choice. The panel is sized as tight as
+       possible around that fixed button size: the top/bottom row and
+       middle row sit at different Y positions, so they only need enough
+       X clearance from each other to avoid *their own* overlap, not a
+       generously large panel. Verified by measuring rendered rects, not
+       just computed — see PROJECT_NOTES.md before changing these. */
+    --wheel-size: 150px;
+    --wheel-btn-size: 44px;
+    --wheel-hub-size: 48px;
     --wheel-hub-inset: 10px;
-    --wheel-edge-gap: 3px;
+    --wheel-edge-gap: 5px;
     --wheel-side-gap: 14px;
-    --wheel-side-inset: 1px;
+    --wheel-side-inset: 2px;
   }
 
   .main-stat-field {
-    margin: 2px 0 8px;
+    margin: 2px 0 6px;
   }
 
   .tab-btn {
     padding: 6px 12px;
     font-size: 0.8rem;
+    /* min-height: 44px still applies from the base .tab-btn rule — not
+       redeclared here, just noting it's intentional that this smaller
+       padding doesn't defeat it. */
   }
 
   button {
     padding: 6px 14px;
+    min-height: 44px;
   }
 }

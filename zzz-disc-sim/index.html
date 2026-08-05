@@ -25,7 +25,7 @@
       <div class="wheel-panel">
         <div class="slot-wheel" id="target-slot-wheel"></div>
       </div>
-      <select id="slot-select" class="sr-only">
+      <select id="slot-select" class="sr-only" aria-label="Target slot">
         <option value="1">1</option>
         <option value="2">2</option>
         <option value="3">3</option>
@@ -35,12 +35,12 @@
       </select>
     </div>
     <div class="main-stat-field">
-      <span>Main stat</span>
+      <span class="main-stat-label">Main stat</span>
       <div class="custom-select" id="main-stat-dropdown">
         <button type="button" class="custom-select-trigger" id="main-stat-trigger"></button>
         <ul class="custom-select-list" id="main-stat-list"></ul>
       </div>
-      <select id="main-stat-select" class="sr-only"></select>
+      <select id="main-stat-select" class="sr-only" aria-label="Main stat"></select>
     </div>
     <details class="substat-disclosure" id="substat-disclosure">
       <summary>Desired substats <span id="substat-count"></span></summary>
@@ -76,7 +76,7 @@
         <div class="wheel-panel" id="bulk-wheel-panel">
           <div class="slot-wheel" id="bulk-slot-wheel"></div>
         </div>
-        <select id="bulk-slot-select" class="sr-only">
+        <select id="bulk-slot-select" class="sr-only" aria-label="Specific slot for bulk roll">
           <option value="1">1</option>
           <option value="2">2</option>
           <option value="3">3</option>
