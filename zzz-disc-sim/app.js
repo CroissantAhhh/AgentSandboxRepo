@@ -75,11 +75,18 @@ function renderSubstatChecklist() {
 
     checkbox.addEventListener("change", () => {
       minRolls.disabled = !checkbox.checked;
+      updateSubstatCount();
     });
 
     row.append(checkbox, name, document.createTextNode("min rolls:"), minRolls);
     substatChecklist.appendChild(row);
   }
+}
+
+function updateSubstatCount() {
+  const n = substatChecklist.querySelectorAll(".substat-check:checked").length;
+  const countEl = document.getElementById("substat-count");
+  countEl.textContent = n > 0 ? `(${n} selected)` : "";
 }
 
 function buildSlotWheel(containerId, selectEl) {

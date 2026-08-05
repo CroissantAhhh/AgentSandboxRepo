@@ -123,6 +123,28 @@ only "after all interactions," which silently missed a deliberately
 injected 2000px-wide element because it was on a tab that got hidden by a
 later step. Confirmed by testing.
 
+**Rule: no scroll on initial load.** `checkFitsWithoutScroll()` in
+`responsive-check.js` fails the check if
+`document.documentElement.scrollHeight` exceeds the viewport height, at
+every tested size — checked only on **initial load**, before any
+interaction. This is a deliberate scope limit, not an oversight: once
+dynamic/unbounded content exists (e.g. up to 200 bulk-rolled disc cards),
+no fixed layout can guarantee zero scrolling, so the rule can only
+meaningfully apply to the base skeleton UI.
+
+Getting all 5 sizes to genuinely fit (measured, not assumed — the page
+needed ~1180-1230px of height before this, which didn't even fit the
+1080px desktop size) required a real change, not just CSS trimming: the
+"Desired substats" checklist (`<details class="substat-disclosure">` in
+`index.html`, `#substat-count` span updated by `updateSubstatCount()` in
+`app.js`) is now collapsed by default — it was ~800-1000px of the ~1000px
+Target sidebar on its own. The `@media (max-width: 520px)` breakpoint also
+got tighter (banner/section/heading margins) to close the remaining ~50px
+gap on the smallest tested phone (iPhone SE, 667px tall). If you add
+content to the always-visible skeleton (not behind the disclosure or a
+tab), re-run the check locally — it's easy to blow the budget again,
+especially on the 667px-tall breakpoint which has almost no slack.
+
 ## Known gaps / open work
 
 - `data.js` values are approximate (community wikis, not verified against

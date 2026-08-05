@@ -21,6 +21,26 @@ const DEVICES = [
   { name: "desktop", width: 1920, height: 1080 },
 ];
 
+// Rule: on initial load (before any dynamic/unbounded content like rolled
+// discs exists), the whole page must fit the viewport with zero scrolling
+// — a "main container" should never be cut off mid-shape. This is checked
+// on initial load only: once the user starts generating dynamic content
+// (e.g. up to 200 bulk-rolled cards), no fixed layout can guarantee no
+// scrolling, so that's out of scope for this rule by necessity.
+async function checkFitsWithoutScroll(page, viewportHeight) {
+  const scrollHeight = await page.evaluate(() => document.documentElement.scrollHeight);
+  if (scrollHeight > viewportHeight) {
+    return [
+      {
+        selector: "html",
+        when: "initial load",
+        reason: `page height ${scrollHeight} exceeds viewport height ${viewportHeight} — requires scrolling`,
+      },
+    ];
+  }
+  return [];
+}
+
 async function checkOverflow(page) {
   return page.evaluate(() => {
     const docWidth = document.documentElement.clientWidth;
@@ -58,6 +78,7 @@ async function checkDevice(browser, device) {
   await page.goto(BASE_URL);
   await page.waitForSelector("#target-slot-wheel .slot-btn");
   await record("initial load");
+  issues.push(...(await checkFitsWithoutScroll(page, device.height)));
 
   // Inactive tabs are display:none, so each tab's content has to be
   // checked while it's actually the active/visible one — checking only
