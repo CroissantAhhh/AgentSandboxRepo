@@ -690,3 +690,4 @@ button:hover {
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   }
 }
+/* CI test: trivial comment change to trigger the responsive-check workflow */
