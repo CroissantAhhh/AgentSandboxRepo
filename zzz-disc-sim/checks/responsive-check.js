@@ -12,13 +12,18 @@ const BASE_URL = `http://localhost:${PORT}/index.html`;
 const SCREENSHOT_DIR = path.join(__dirname, "screenshots");
 
 // A representative spread from small phone to desktop, not an exhaustive
-// device list.
+// device list. Landscape phone entries matter specifically: they're wide
+// enough to dodge width-based breakpoints but too short to stack Target
+// above the tabs without scrolling — a real bug that shipped once
+// already because only portrait sizes were tested.
 const DEVICES = [
   { name: "iphone-se", width: 375, height: 667 },
   { name: "iphone-14-pro", width: 393, height: 852 },
   { name: "ipad", width: 768, height: 1024 },
   { name: "laptop", width: 1366, height: 768 },
   { name: "desktop", width: 1920, height: 1080 },
+  { name: "iphone-se-landscape", width: 667, height: 375 },
+  { name: "iphone-14-pro-landscape", width: 852, height: 393 },
 ];
 
 // Rule: on initial load (before any dynamic/unbounded content like rolled

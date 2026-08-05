@@ -145,6 +145,48 @@ content to the always-visible skeleton (not behind the disclosure or a
 tab), re-run the check locally — it's easy to blow the budget again,
 especially on the 667px-tall breakpoint which has almost no slack.
 
+**Landscape phones needed a separate fix, found via a real user
+screenshot after the above shipped.** Portrait-only testing missed an
+entire class of viewport: landscape phones (e.g. 667x375) are wide enough
+to dodge the width-based stacking breakpoint but nowhere near tall enough
+to actually stack Target above the tabs. Two distinct bugs came out of
+debugging this — both are load-bearing, don't revert either without
+re-reading this:
+
+1. **`.main-layout` must be `flex-wrap: nowrap`, not `wrap`.** With
+   `wrap`, the browser decides whether to break onto a new line using the
+   items' raw `flex-basis` sum (340+600=940px) vs. the container width —
+   this happens *before* any `flex-shrink` resolution, so `min-width: 0`
+   cannot prevent it. Below ~1050px combined width, `.tab-area` would
+   silently wrap onto its own line below `#target-builder` even though
+   `flex-direction` was still `row`, producing the exact "sidebar
+   stretched wide with dead space" look this file already warned about
+   once. The intentional column-stacking case is handled entirely by the
+   explicit `@media (max-width: 860px) and (min-height: 600px)` rule —
+   the `min-height` condition specifically excludes landscape phones from
+   that rule, since stacking sums both sections' heights while row
+   layout only needs the taller one.
+2. **`#target-builder` must NOT have `min-width: 0`** (unlike
+   `.tab-area`, which still needs it). This card's real minimum width is
+   set by the 260px wheel — shrinking the container below that just
+   makes the wheel overflow into `.tab-area` instead of the container
+   shrinking gracefully. Default `min-width: auto` (i.e. omit the
+   property) respects that intrinsic minimum instead.
+3. **`.tabs { flex-wrap: wrap }` had to move out of the `520px`-width
+   media query into the base rule.** Once `#target-builder` legitimately
+   gets narrow at landscape widths (down to ~230-320px, well above the
+   520px breakpoint), `.tab-area` gets squeezed too, and the three tab
+   buttons need to wrap without a width-based media query gating that.
+
+A dedicated `@media (max-height: 500px)` block (separate from all the
+width-based ones) handles the actual size reduction for short viewports:
+drops root font-size to 15px, hides the disclaimer paragraph outright,
+and shrinks the wheel/padding/buttons further via the same CSS-custom-
+property mechanism the width breakpoint uses. `checks/responsive-check.js`'s
+`DEVICES` list now includes two landscape entries
+(`iphone-se-landscape`, `iphone-14-pro-landscape`) specifically so this
+class of bug can't silently regress again.
+
 ## Known gaps / open work
 
 - `data.js` values are approximate (community wikis, not verified against

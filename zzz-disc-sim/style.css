@@ -37,13 +37,25 @@ body {
   display: flex;
   align-items: flex-start;
   gap: 14px;
-  flex-wrap: wrap;
+  /* nowrap deliberately: the explicit @media (max-width: 860px) and
+     (min-height: 600px) block below is what controls stacking. Letting
+     this wrap naturally caused target-builder/tab-area to fall onto
+     separate lines based on their flex-basis SUM vs container width
+     (940px vs whatever's available) even with min-width:0 on both —
+     flex-wrap's line-breaking decision uses flex-basis, not the
+     post-shrink size, so min-width:0 can't prevent it. Confirmed via
+     measurement on landscape-phone widths (667-932px), which are below
+     860px but too short to intentionally stack. */
+  flex-wrap: nowrap;
 }
 
 #target-builder {
   flex: 1 1 340px;
   max-width: 400px;
-  min-width: 0;
+  /* No min-width:0 here (unlike .tab-area) — this card's content has a
+     real minimum (the 260px wheel), and letting it shrink past that just
+     makes the wheel overflow its own container into .tab-area instead of
+     shrinking. Default min-width:auto respects that intrinsic minimum. */
   margin: 0;
 }
 
@@ -403,6 +415,7 @@ input:focus {
 
 .tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -647,9 +660,16 @@ button:hover {
    shrinks the root font-size (everything is rem-based, so this scales
    paddings/gaps globally), shrinks the slot wheel via its CSS custom
    properties (see .wheel-panel), and lets the tab/action button rows
-   wrap instead of overflowing. */
+   wrap instead of overflowing.
 
-@media (max-width: 860px) {
+   The stacking query requires min-height: 600px too — on purpose. A
+   landscape phone (e.g. 852x393) is narrow enough to match max-width but
+   nowhere near tall enough to stack Target above the tabs without
+   scrolling, since stacking SUMS both sections' heights. Row layout only
+   needs the TALLER of the two, which fits far more short-viewport cases.
+   Don't drop the height condition — it's what makes landscape phones fit. */
+
+@media (max-width: 860px) and (min-height: 600px) {
   .main-layout {
     flex-direction: column;
   }
@@ -718,9 +738,6 @@ button:hover {
     --wheel-side-inset: 2px;
   }
 
-  .tabs {
-    flex-wrap: wrap;
-  }
 
   .tab-btn {
     padding: 10px 16px;
@@ -741,5 +758,65 @@ button:hover {
 
   .history-grid {
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+}
+
+/* Landscape phones (wide but short — as low as ~375px tall) aren't
+   caught by the width-based breakpoints above, since those key off
+   width and landscape phones have plenty of that. This keys off height
+   instead. The disclaimer is hidden outright (not just shrunk) — it's
+   non-essential helper text and there's very little vertical budget. */
+@media (max-height: 500px) {
+  html {
+    font-size: 15px;
+  }
+
+  .banner {
+    padding: 4px 0 2px;
+  }
+
+  .disclaimer {
+    display: none;
+  }
+
+  section {
+    margin: 4px 0;
+    padding: 8px 12px;
+  }
+
+  h2,
+  h3 {
+    margin-bottom: 4px;
+  }
+
+  .actions {
+    margin-bottom: 4px;
+  }
+
+  .wheel-row {
+    margin-bottom: 6px;
+  }
+
+  .wheel-panel {
+    --wheel-size: 140px;
+    --wheel-btn-size: 40px;
+    --wheel-hub-size: 50px;
+    --wheel-hub-inset: 10px;
+    --wheel-edge-gap: 3px;
+    --wheel-side-gap: 14px;
+    --wheel-side-inset: 1px;
+  }
+
+  .main-stat-field {
+    margin: 2px 0 8px;
+  }
+
+  .tab-btn {
+    padding: 6px 12px;
+    font-size: 0.8rem;
+  }
+
+  button {
+    padding: 6px 14px;
   }
 }
